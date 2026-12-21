@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b56a8" />
+    <title>Adana Gezegeni</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='17' r='13' fill='%23e87817'/><path d='M16 6c1-4 5-5 9-4-1 4-5 6-9 4z' fill='%232f6b2a'/></svg>" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="scene" tabindex="0" aria-label="Döndürülebilir üç boyutlu Adana gezegeni"></canvas>
+    <div id="labels"></div>
+    <header>
+      <h1>Adana</h1>
+      <div class="tools">
+        <button id="walk" aria-pressed="false"><span>Yürü</span></button>
+        <button id="home">Uzaklaş</button>
+        <button id="night" aria-pressed="false"><span>Gece</span></button>
+        <button id="sound" aria-pressed="false"><span>Sesi aç</span></button>
+      </div>
+    </header>
+    <p id="hint">Sürükleyerek döndür, tekerlekle yaklaş</p>
+    <div id="stick" hidden aria-hidden="true"><i></i></div>
+    <article id="card" hidden aria-live="polite">
+      <button id="close" aria-label="Kartı kapat">Kapat</button>
+      <figure id="shot">
+        <button id="photo" aria-label="Fotoğrafı büyüt"><img alt="" /></button>
+        <figcaption></figcaption>
+      </figure>
+      <div class="body">
+        <h2></h2>
+        <p></p>
+        <div id="more"></div>
+        <button id="walkhere">Burada yürü</button>
+      </div>
+    </article>
+    <dialog id="big" aria-label="Fotoğraf"><img alt="" /><p></p><button autofocus>Kapat</button></dialog>
+    <nav id="places" aria-label="Yerler"></nav>
+    <div id="loader">
+      <h2>Adana</h2>
+      <p id="step">Hazırlanıyor</p>
+      <div class="track"><div id="bar"></div></div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

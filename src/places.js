@@ -1,0 +1,37 @@
+/** Fotoğraflar Wikimedia Commons'tan, özgür lisanslı: [dosya, açıklama, fotoğrafçı, lisans, kaynak dosya adı] */
+const by = (v) => [`CC BY-SA ${v}`, `https://creativecommons.org/licenses/by-sa/${v}/`];
+const foto = (file, alt, who, v, src) => ({ src: `${import.meta.env.BASE_URL}foto/${file}.jpg`, alt, who, lic: by(v), page: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(src.replaceAll(' ', '_')) });
+/** u,v konum; d yakınlaşma mesafesi; h etiket yüksekliği; rot yön; tilt bakış eğimi; lift bakılan yükseklik */
+export const PLACES = [
+  { id: 'camii', wu: 9, wv: 6.5, name: 'Sabancı Merkez Camii', u: -23.9, v: -17.2, d: 27, h: 11, rot: 0.35, tilt: 0.12, lift: 2.6, main: true, text: 'Seyhan kıyısındaki caminin altı minaresi ve 32 metre çapında bir ana kubbesi var. 1998’de ibadete açıldı.',
+    photos: [foto('camii', 'Akşam ışığında Sabancı Merkez Camii ve altı minaresi', 'Cobija', '3.0', 'Sabancı Camii.JPG')] },
+  { id: 'tas', name: 'Taşköprü', u: 0, v: 1.2, d: 11, h: 1.4, rot: 1.42, tilt: 0.2, lift: -0.4, main: true, text: 'Seyhan’ın iki yakasını Roma döneminden beri bağlıyor. Yaklaşık 300 metre uzunluğunda; 21 kemerinden 14’ü bugün ayakta.',
+    photos: [foto('tas', 'Seyhan üzerinde Taşköprü’nün kemerleri', 'Carole Raddato', '2.0', 'Adana Roman Bridge (Taşköprü), Turkey (23768087008).jpg')] },
+  { id: 'saat', wv: -3, name: 'Büyük Saat', u: 13.2, v: -13, d: 13, h: 5.9, rot: 0, tilt: 0.12, lift: 2.1, main: true, text: '1882’de tamamlanan 32 metrelik kule, Türkiye’nin en yüksek saat kulelerinden. Buradaki kadran senin saatini gösteriyor.',
+    photos: [foto('saat', 'Çarşının ortasında Büyük Saat kulesi', 'Dosseman', '4.0', 'Adana Clock Tower in 2010 05.jpg')] },
+  { id: 'kebap', wp: -0.02, wv: -5, name: 'Lezzet Meydanı', u: 9.6, v: 16.3, d: 12, h: 3, rot: 0, main: true, text: 'Zırhla çekilen kıymadan Adana kebap, yanında şalgam. Çevresinde bici bici, şırdan ve halka tatlı. Bu meydan gerçekte yok; dev tabaklar sofranın hatırına.',
+    photos: [foto('kebap', 'Lavaş üzerinde Adana kebap', 'Garrett Ziegler', '4.0', 'Adana Kebap.jpg'), foto('bici', 'Meyveli bici bici', 'Myrat', '4.0', 'Bici bici.jpg')] },
+  { id: 'carsi', name: 'Kazancılar Çarşısı', u: 32.6, v: -12.6, d: 4.6, h: 1.7, rot: 1.45, tilt: 0.28, main: true, text: 'Bakırcıların çekiç sesiyle anılan tarihi çarşı. Tezgâhlarda bakır kaplar, baharat ve kumaşlar yan yana durur. Fotoğraf eski çarşıdan, Büyük Saat’e bakıyor.',
+    photos: [foto('carsi', 'Eski çarşının kemerli dükkânları ve sokağın sonunda Büyük Saat', 'John Lubbock', '2.0', 'Adana old market and clocktower (34271945161) (2).jpg')] },
+  { id: 'ulucami', wv: -4.6, name: 'Ulu Cami', u: 23.2, v: -12.4, d: 12, h: 5.4, rot: -0.35, tilt: 0.06, lift: 0.7, text: 'Ramazanoğulları’nın 16. yüzyılda tamamladığı cami. Siyah kuşaklı minaresi ve mukarnaslı külahıyla tanınır.',
+    photos: [foto('ulucami', 'Ulu Cami’nin kuzeybatıdan görünüşü', 'Dosseman', '4.0', 'Adana Ulu Cami Exterior from northwest 4997.jpg')] },
+  { id: 'varda', wv: 2, deck: true, name: 'Varda Köprüsü', u: 178, v: 40, d: 15, h: 1.5, rot: 0.3, tilt: 0.42, lift: -3.2, main: true, text: 'Karaisalı’daki taş demiryolu viyadüğü, Bağdat Demiryolu için Alman mühendislerce yapıldı. Vadiden yüksekliği yaklaşık 98 metre.',
+    photos: [foto('varda', 'Varda Köprüsü’nün taş ayakları ve kemerleri, aşağıdan', 'Mustafa Tor', '2.5', 'Hacıkırı Varda Demiryolu Köprüsü.jpg')] },
+  { id: 'gar', wv: -3.4, name: 'Adana Garı', u: 38.2, v: 35.6, d: 9.5, h: 2.9, rot: 0.25, tilt: 0.16, lift: 0.6, text: '1912’de açılan gar binası, kiremit çatıları ve kemerli pencereleriyle şehrin en tanıdık yapılarından biri.',
+    photos: [foto('gar', 'Adana Garı’nın sarı cephesi ve kemerli girişleri', 'Dosseman', '4.0', 'Adana Central Station in 2006 08 0615.jpg')] },
+  { id: 'kale', wv: -3, wp: 0.32, name: 'Yılan Kalesi', u: 146, v: 13, d: 17, h: 8, rot: 0.3, tilt: 0.16, lift: 0.8, main: true, text: 'Ceyhan Ovası’na bakan Orta Çağ kalesi. Halk arasında Şahmeran efsanesiyle anılır.',
+    photos: [foto('kale', 'Kayalık tepede Yılan Kalesi’nin burçları', 'Dosseman', '4.0', 'Snake Castle - Yılankale 2636.jpg')] },
+  { id: 'anavarza', name: 'Anavarza', u: -158, v: -19, d: 17, h: 3, rot: 0, tilt: 0.1, text: 'Kozan’daki antik kent. Zafer takı, sütunlu caddesi, su kemerleri ve kayalık sırttaki surlarıyla ayakta.',
+    photos: [foto('anavarza', 'Anavarza su kemerinin kalıntıları, arkada kaya sırtı', 'Leon Petrosyan', '4.0', 'Anarzaba castle 4.jpg')] },
+  { id: 'demir', name: 'Demirköprü', u: 38.2, v: 2.2, d: 12, h: 1.8, rot: 1.25, tilt: 0.14, text: 'Seyhan üzerindeki çelik demiryolu köprüsü. Berlin–Bağdat hattı için Alman mühendislerce yapıldı, 1912’de açıldı.', photos: [] },
+  { id: 'asma', name: 'Yavuzlar Köprüsü', u: 66.9, v: 2.6, d: 12, h: 3.4, rot: 1.2, tilt: 0.14, lift: 0.5, text: 'Seyhan’ın iki yakasındaki parkları bağlayan, kırmızı kuleli asma yaya köprüsü.',
+    photos: [foto('asma', 'Yavuzlar Köprüsü’nün kırmızı kulesi ve halatları', 'Agitferhat', '4.0', 'Adana seyhan nehri asma köprü.jpg')] },
+  { id: 'baraj', wu: 2, wv: 7, name: 'Seyhan Barajı', u: -100, v: 3, d: 20, h: 2.4, rot: 1.35, text: '1956’da tamamlandı. Arkasındaki göl, yaz akşamlarında şehrin nefes aldığı yer.',
+    photos: [foto('baraj', 'Seyhan Barajı’nın açık kapaklarından köpürerek akan su', 'Onur Küçükyetim', '4.0', 'Seyhan Barajı.jpg')] },
+  { id: 'stad', wv: -8.5, name: 'Yeni Adana Stadyumu', u: 57.3, v: 28, d: 18, h: 2.8, rot: 0, tilt: 0.05, text: '2021’de açılan, yaklaşık 33 bin kişilik stadyum. Adana Demirspor ve Adanaspor’un evi.',
+    photos: [foto('stad', 'Yeni Adana Stadyumu’nun bej kumaş cephesi', 'Fatih Renkligil', '4.0', 'ADANA KOZA (ARENA) STADI.jpg')] },
+  { id: 'portakal', name: 'Portakal bahçeleri', u: 20, v: -82, d: 14, h: 2, rot: 0, main: true, text: 'Nisanda bütün şehir portakal çiçeği kokar; Portakal Çiçeği Karnavalı da o günlerde kutlanır.',
+    photos: [foto('portakal', 'Dalında portakal çiçekleri', 'Zeynel Cebeci', '4.0', 'Orange blossoms - Portakal çiçekleri.jpg')] },
+  { id: 'toros', name: 'Toroslar', u: 20, v: 55, d: 34, h: 9, rot: 0, tilt: 0.55, lift: 2, text: 'Çukurova’nın kuzey duvarı. Yazın yaylasına çıkılır, kışın karı ovadan görünür. Fotoğraftaki Aladağlar, bu sıradağın bir parçası.',
+    photos: [foto('toros', 'Bulutların altında Aladağlar', 'Zeynel Cebeci', '3.0', 'Aladaglar.jpg')] },
+];
