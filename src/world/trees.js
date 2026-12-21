@@ -70,12 +70,12 @@ export function treeTypes(sc) {
     if (fruit) { const r = rng(12); for (let i = 0; i < 18; i++) { const y = 1 - 2 * r(), q = Math.sqrt(1 - y * y), a = r() * 6.3; b.add('rock', '#d9771c', lo ? new THREE.TetrahedronGeometry(0.044, 0) : new THREE.IcosahedronGeometry(0.032, 0), Math.cos(a) * q * 0.4, 0.6 + y * 0.32, Math.sin(a) * q * 0.4); } }
     const o = one(b); o.userData.solid = true; return o; // yürürken çarpılır
   };
-  sc.type('agac', [{ geo: crown(1, 46, 0.64, 0.36, 0.33, 0.36), mat: leaf }, { geo: trunk(0.42, 0.04, 0.025), lo: trunk(0.42, 0.04, 0.025, false, false, true), mat: plain, noColor: true }]);
-  sc.type('portakal', [{ geo: crown(2, 40, 0.6, 0.38, 0.34, 0.36), mat: leaf }, { geo: trunk(0.36, 0.045, 0.03, true), lo: trunk(0.36, 0.045, 0.03, true, false, true), mat: plain, noColor: true }]);
-  sc.type('servi', [{ geo: crown(3, 44, 0.54, 0.11, 0.45, 0.2), mat: leaf }, { geo: trunk(0.2, 0.025, 0.02), mat: plain, noColor: true }]);
-  sc.type('cam', [{ geo: crown(4, 40, 0.7, 0.34, 0.2, 0.32), mat: leaf }, { geo: trunk(0.6, 0.035, 0.02), lo: trunk(0.6, 0.035, 0.02, false, false, true), mat: plain, noColor: true }]);
+  sc.type('agac', [{ geo: crown(1, 46, 0.64, 0.36, 0.33, 0.36), lo: crown(1, 19, 0.64, 0.36, 0.33, 0.51), mat: leaf }, { geo: trunk(0.42, 0.04, 0.025), lo: trunk(0.42, 0.04, 0.025, false, false, true), mat: plain, noColor: true }]);
+  sc.type('portakal', [{ geo: crown(2, 40, 0.6, 0.38, 0.34, 0.36), lo: crown(2, 17, 0.6, 0.38, 0.34, 0.51), mat: leaf }, { geo: trunk(0.36, 0.045, 0.03, true), lo: trunk(0.36, 0.045, 0.03, true, false, true), mat: plain, noColor: true }]);
+  sc.type('servi', [{ geo: crown(3, 44, 0.54, 0.11, 0.45, 0.2), lo: crown(3, 18, 0.54, 0.11, 0.45, 0.28), mat: leaf }, { geo: trunk(0.2, 0.025, 0.02), mat: plain, noColor: true }]);
+  sc.type('cam', [{ geo: crown(4, 40, 0.7, 0.34, 0.2, 0.32), lo: crown(4, 17, 0.7, 0.34, 0.2, 0.45), mat: leaf }, { geo: trunk(0.6, 0.035, 0.02), lo: trunk(0.6, 0.035, 0.02, false, false, true), mat: plain, noColor: true }]);
   sc.type('palmiye', [{ geo: palmCrown(), lo: palmCrown(3, 1), mat: palm }, { geo: trunk(0.88, 0.032, 0.022, false, true), lo: trunk(0.88, 0.032, 0.022, false, true, true), mat: plain, noColor: true }]);
-  sc.type('cali', [{ geo: crown(6, 12, 0.4, 0.5, 0.4, 0.62), mat: leaf }], null, { maxDist: 70 });
+  sc.type('cali', [{ geo: crown(6, 12, 0.4, 0.5, 0.4, 0.62), lo: crown(6, 5, 0.4, 0.5, 0.4, 0.88), mat: leaf }], null, { maxDist: 70 });
 }
 export const GREENS = ['#5a6b38', '#66743f', '#4d5f33', '#747a45', '#485a35'];
 export const CITRUS = ['#455e2c', '#4d6630', '#3f5629'];

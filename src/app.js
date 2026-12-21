@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { R, uvOf } from './core/math.js';
 import { riverDist, cityMask } from './core/layout.js';
-import { G, makeNoiseTexture, patchEnvironment } from './core/materials.js';
+import { G, setLite, makeNoiseTexture, patchEnvironment } from './core/materials.js';
 import { MaskPainter, buildTerrain, groundMaterial, waterMaterial } from './world/ground.js';
 import { Pipeline, makeEnvironment } from './fx/pipeline.js';
 import { PlanetControls } from './controls.js';
-import { Scatter } from './world/scatter.js';
+import { Scatter, simplify } from './world/scatter.js';
 import { buildLandmarks } from './world/landmarks.js';
 import { buildLife } from './world/life.js';
 import { buildUI } from './ui.js';
@@ -43,30 +43,30 @@ export async function boot() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
-  patchEnvironment(); G.uNoise.value = makeNoiseTexture();
+  patchEnvironment(); G.uNoise.value = makeNoiseTexture(); if (mobile) { setLite(); G.uNoise.value.anisotropy = G.uGrad.value.anisotropy = 2; }
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.5, 400);
   scene.environment = makeEnvironment(renderer); scene.environmentIntensity = 0.8;
   const sun = new THREE.DirectionalLight('#ffe6c2', 5.6), sunDir = new THREE.Vector3();
-  sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 2048 : 4096); scene.add(sun, sun.target);
+  sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1024 : 4096); scene.add(sun, sun.target);
   const progress = async (p, t) => { const b = $('#bar'); if (b) { b.style.transform = `scaleX(${p})`; $('#step').textContent = t; } await wait(); };
 
   await progress(0.05, 'Çukurova şekilleniyor');
   const { land, water } = await buildTerrain(mobile ? 150 : 240, (p) => progress(0.05 + p * 0.35, 'Seyhan yatağını buluyor'));
-  const mask = new MaskPainter(mobile ? 1024 : 2048), sc = new Scatter();
+  const mask = new MaskPainter(mobile ? 1024 : 2048), sc = new Scatter(mobile);
   await progress(0.45, 'Mahalleler kuruluyor');
   cityTypes(sc); buildCity(sc, mask);
   await progress(0.55, 'Taşköprü örülüyor');
   const lm = buildLandmarks(sc, mask); scene.add(lm.group);
   await progress(0.58, 'Güvercinler havalanıyor');
-  const life = buildLife(sc, lm.food); scene.add(life.group);
+  const life = buildLife(sc, lm.food, { lite: mobile, people: lm.extras.people }); scene.add(life.group);
   await progress(0.6, 'Ağaçlar dikiliyor');
   const gm = groundMaterial(mask.texture()), wm = waterMaterial();
-  land.children.forEach((m) => { m.material = gm; m.receiveShadow = m.castShadow = true; }); water.children.forEach((m) => { m.material = wm; m.receiveShadow = true; });
+  land.children.forEach((m) => { m.material = gm; m.receiveShadow = true; m.castShadow = !mobile; }); water.children.forEach((m) => { m.material = wm; m.receiveShadow = true; });
   splitFaces(land, 6); splitFaces(water, 6); scene.add(land, water, sc.build());
 
   const controls = new PlanetControls(camera, canvas); controls.heightAt = clearanceAt;
-  const pipe = new Pipeline(renderer);
-  const Q = { scale: Math.min(devicePixelRatio, mobile ? 1.5 : 1.75) };
+  const pipe = new Pipeline(renderer, mobile);
+  const Q = { scale: Math.min(devicePixelRatio, mobile ? 1.3 : 1.75) };
   const resize = () => { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(1); renderer.setSize(w * Q.scale, h * Q.scale, false); pipe.setSize(w * Q.scale, h * Q.scale); camera.aspect = w / h; camera.updateProjectionMatrix(); };
   addEventListener('resize', resize); resize(); controls.d = controls.dT = controls.far;
 
@@ -83,6 +83,9 @@ export async function boot() {
   const sh = { x: 0, y: 0 };
   const shiftView = (dt) => { const t = app.shift || [0, 0], k = 1 - Math.exp(-dt * 4), w = innerWidth, h = innerHeight; sh.x += (t[0] - sh.x) * k; sh.y += (t[1] - sh.y) * k; if (Math.abs(sh.x) + Math.abs(sh.y) < 0.5 && !t[0] && !t[1]) { if (camera.view?.enabled) camera.clearViewOffset(); return; } camera.setViewOffset(w, h, -sh.x, sh.y, w, h); };
   const statics = []; for (const root of [lm.group, land]) root.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) { const s = o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld); statics.push({ o, c: s.center, r: s.radius }); } });
+  // telefonda yapıların uzaktan görünen yalın hâlleri
+  const lods = []; if (mobile) for (const s of statics) { const g = s.o.geometry, n = (g.index || g.attributes.position).count / 3; if (n < 400 || s.r > 30 || s.o.material === gm) continue; s.o.userData.hi = g; lods.push({ ...s, g: [g, simplify(g, 0.05), simplify(g, 0.12)] }); }
+  const lodUpdate = (cam) => { for (const s of lods) if (s.o.visible) { const d = s.c.distanceTo(cam) - s.r; s.o.geometry = s.g[d > 48 ? 2 : d > 15 ? 1 : 0]; } };
   const walk = new Walk(controls, statics, sc.cells.filter((k) => k.mesh.name === 'bina' || k.hi.userData.solid).map((k) => ({ mesh: k.mesh, geo: k.hi, c: k.c, r: k.r })));
   const app = { walk, sound: new Sound(), life, nightT: 0, scene, camera, renderer, controls, pipe, sc, sun, G, Q, resize, frame: null, fps: 0 };
   app.frame = (dt) => {
@@ -94,11 +97,11 @@ export async function boot() {
     const s = sun.shadow.camera; s.left = s.bottom = -half; s.right = s.top = half; s.near = 5; s.far = 220; s.updateProjectionMatrix();
     sun.shadow.normalBias = half * 0.0011; sun.shadow.bias = -0.0002; sun.shadow.radius = 1.6;
     const cd = controls.d; pipe.u.uCloud.value = Math.max(THREE.MathUtils.smoothstep(cd, 78, 120), 1 - THREE.MathUtils.smoothstep(controls.alt, 11, 17));
-    sc.update(camera.position); cullFar(camera.position); lm.update(clock.t, camera.position); life.update(clock.t, dt, camera.position, cd);
+    sc.update(camera.position); cullFar(camera.position); lodUpdate(camera.position); lm.update(clock.t, camera.position); life.update(clock.t, dt, camera.position, cd);
     // gece/gündüz
     const n = (G.uNight.value += (app.nightT - G.uNight.value) * (1 - Math.exp(-dt * 1.6))); sun.color.lerpColors(sunCol[0], sunCol[1], n); sun.intensity = 5.6 * (1 - n) + 0.5 * n; scene.environmentIntensity = 0.86 * (1 - n) + (controls.walk ? 0.17 : 0.045) * n; pipe.u.uExp.value = 1.12 + 0.3 * n;
     // gölge haritası yalnızca gerektiğinde yenilenir
-    app.fc = (app.fc || 0) + 1; const moved = 1 - Math.abs(lastQ.dot(controls.q)) > 1e-9 || Math.abs((app.ld || 0) - cd) > 0.01; renderer.shadowMap.autoUpdate = false; if ((moved || cd < 95) && app.fc % 2 === 0 || app.fc < 5) { renderer.shadowMap.needsUpdate = true; lastQ.copy(controls.q); app.ld = cd; }
+    app.fc = (app.fc || 0) + 1; const moved = 1 - Math.abs(lastQ.dot(controls.q)) > 1e-9 || Math.abs((app.ld || 0) - cd) > 0.01; renderer.shadowMap.autoUpdate = false; if ((moved || cd < 95) && app.fc % (mobile ? 4 : 2) === 0 || app.fc < 5) { renderer.shadowMap.needsUpdate = true; lastQ.copy(controls.q); app.ld = cd; }
     app.ui?.update(); if (app.sound.on && app.fc % 6 === 0) mix(cd); renderer.info.reset(); pipe.render(scene, camera, sunDir);
   };
   const at = Object.fromEntries(PLACES.map((p) => [p.id, new THREE.Vector3().setFromSphericalCoords(R + 0.5, Math.PI / 2 - (p.v * Math.PI) / 180, (p.u * Math.PI) / 180)]));
@@ -114,14 +117,14 @@ export async function boot() {
   app.frame(0.016); window.__app = app; app.loadMs = Math.round(performance.now() - T0);
   $('#loader')?.classList.add('done');
   // uyarlanır kalite: kare süresine göre çözünürlük ve efektler
-  const S = [1, 0.92, 0.84, 0.76, 0.7], base = Q.scale; let lv = 0, back = 1200, slow = 0, fast = 0, settle = 240, cool = 0;
-  const setLevel = (l) => { lv = l; Q.scale = base * S[l]; Q.level = l; pipe.u.uSteps.value = [28, 24, 20, 16, 12][l]; pipe.samples = l < 2 ? 4 : 2; const sm = l < 2 ? sun.shadow.mapSize.x : 2048; if (sm !== sun.shadow.mapSize.x) { sun.shadow.mapSize.setScalar(sm); sun.shadow.map?.dispose(); sun.shadow.map = null; } pipe.u.uAO.value = l < 4 ? 1 : 0; resize(); settle = 40; };
+  const S = mobile ? [1, 0.9, 0.82, 0.74, 0.66] : [1, 0.92, 0.84, 0.76, 0.7], base = Q.scale; let lv = 0, back = 1200, slow = 0, fast = 0, settle = 240, cool = 0;
+  const setLevel = (l) => { lv = l; Q.scale = base * S[l]; Q.level = l; pipe.u.uSteps.value = (mobile ? [16, 14, 12, 10, 8] : [28, 24, 20, 16, 12])[l]; pipe.samples = mobile ? (l < 3 ? 2 : 0) : l < 2 ? 4 : 2; const sm = l < 2 || mobile ? sun.shadow.mapSize.x : 2048; if (sm !== sun.shadow.mapSize.x) { sun.shadow.mapSize.setScalar(sm); sun.shadow.map?.dispose(); sun.shadow.map = null; } pipe.u.uAO.value = l < (mobile ? 1 : 4) ? 1 : 0; resize(); settle = 40; };
   app.setLevel = setLevel; if (mobile) setLevel(1);
   // Kademe düşünce kare süresi kısalmıyorsa sınır ekran/tarayıcıdadır: kaliteyi geri al
   let avg = 0, cnt = 0, trial = null, frozen = 0;
   const adapt = (ms) => {
     if (document.hidden || ms > 250 || settle-- > 0) return; const now = performance.now();
-    if (trial) { avg += ms; if (++cnt < 50) return; const m = avg / cnt; if (m > trial.ms * 0.92) { setLevel(trial.from); frozen = now + 90000; } trial = null; slow = fast = 0; return; }
+    if (trial) { avg += ms; if (++cnt < 50) return; const m = avg / cnt; if (!mobile && m > trial.ms * 0.92) { setLevel(trial.from); frozen = now + 90000; } trial = null; slow = fast = 0; return; }
     if (ms > 24) { slow++; fast = 0; avg += ms; cnt++; } else { slow = Math.max(0, slow - 0.5); fast++; }
     if (slow > 45 && lv < 4 && now > frozen) { trial = { ms: avg / cnt, from: lv }; avg = cnt = slow = 0; setLevel(Math.min(4, lv + 2)); cool = back; back = Math.min(back * 2, 30000); }
     else if (fast > 400 && lv > 0 && cool <= 0 && ms < 18) { fast = 0; cool = 1500; avg = cnt = 0; setLevel(lv - 1); }

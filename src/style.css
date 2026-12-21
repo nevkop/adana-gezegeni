@@ -7,6 +7,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #scene.grab { cursor: grabbing; }
 header { position: fixed; inset: 0 0 auto; padding: 20px 24px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
 h1 { font: 700 44px/0.9 var(--head); font-stretch: condensed; text-shadow: 0 1px 12px #0a2c5c66; }
+#imza { margin-top: 9px; font-size: 12px; white-space: nowrap; text-shadow: 0 1px 6px #0a2c5c; }
 .tools { display: flex; gap: 6px; pointer-events: auto; }
 .tools button { min-height: 40px; padding: 0 14px; background: var(--paper); color: var(--ink); border-radius: 6px; font-size: 14px; font-weight: 600; }
 .tools button:hover, #places button:hover { background: #fff; }
@@ -38,7 +39,7 @@ figcaption, #big p { font-size: 12.5px; line-height: 1.4; } figcaption { padding
 #walkhere { margin-top: 14px; min-height: 40px; padding: 0 16px; background: var(--ink); color: var(--paper); border-radius: 6px; font-size: 14px; font-weight: 600; } #walkhere:hover { background: #24483f; }
 #scene.pick { cursor: crosshair; } .walking #places { display: none; } .walking #hint { bottom: 40px; }
 #stick { position: fixed; left: 28px; bottom: 36px; width: 120px; height: 120px; border-radius: 50%; background: #16302b88; touch-action: none; } #stick[hidden] { display: none; } #stick i { position: absolute; left: 36px; top: 36px; width: 48px; height: 48px; border-radius: 50%; background: var(--paper); }
-@media (pointer: coarse) { .walking #hint { bottom: auto; top: 84px; } }
+@media (pointer: coarse) { .walking #hint { bottom: auto; top: 92px; } }
 @keyframes in { from { opacity: 0; transform: translateY(14px); } }
 #loader { position: fixed; inset: 0; display: grid; align-content: center; justify-items: center; background: radial-gradient(circle, #9fd0f3, #2c7fd0 45%, #0b4a97); transition: opacity .9s, visibility 0s .9s; }
 #loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
@@ -47,7 +48,7 @@ figcaption, #big p { font-size: 12.5px; line-height: 1.4; } figcaption { padding
 .track { width: 240px; height: 4px; background: #0b4a9755; }
 #bar { height: 100%; background: #fff; transform-origin: 0 0; transform: scaleX(0); transition: transform .3s; }
 @media (max-width: 700px) {
-  header { padding: 14px 16px; } h1 { font-size: 34px; } .tools button { padding: 0 10px; min-height: 44px; font-size: 13px; } #places { padding-inline: 16px; } #places button { min-height: 44px; }
+  header { padding: 14px 16px; } h1 { font-size: 34px; } #imza { position: absolute; left: 16px; top: 62px; margin: 0; } .tools button { padding: 0 10px; min-height: 44px; font-size: 13px; } #places { padding-inline: 16px; } #places button { min-height: 44px; }
   #card { left: 16px; bottom: 80px; max-height: 56dvh; } #photo img { height: 22dvh; } #close { min-height: 44px; } .body p { font-size: 15px; } #hint { bottom: 84px; }
 }
 @media (prefers-reduced-motion: reduce) { #card { animation: none; } }

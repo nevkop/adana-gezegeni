@@ -6,6 +6,7 @@ import { mat } from '../core/materials.js';
 import { raise } from './city.js';
 import { GREENS, CITRUS, DARKS } from './trees.js';
 import { buildFood } from './food.js';
+import { buildExtras } from './ekler.js';
 
 const TAU = Math.PI * 2;
 const LEAD = '#85898a', CREAM = '#d9c8aa', WARM = '#cdb58c', STONE = '#b39c78', DARKSTONE = '#94825f';
@@ -311,6 +312,7 @@ export function buildLandmarks(sc, mask) {
   group.add(demiryolu(), varda()); for (let x = -12; x <= 12; x += 2) { const [u, v] = railPoint(x, 0); raise(u, v, 1, 0.8); }
 
   const food = buildFood(sc, mask, r); addAt(food.group, food.u, food.v, food.h); raise(food.u, food.v, 7, 1.7); if (food.tick) ticks.push(food.tick);
+  const extras = buildExtras(sc, mask, { addAt, tree, raise, group, ticks, GREENS, CITRUS, DARKS });
   group.traverse((o) => { if (o.isMesh && o.geometry.boundingSphere) near.push(o); });
-  return { group, update(t, cam) { ticks.forEach((f) => f(t, cam)); }, food };
+  return { group, update(t, cam) { ticks.forEach((f) => f(t, cam)); }, food, extras };
 }

@@ -14,6 +14,12 @@ export const RIVER_LEVEL = -0.55;
 export const RAIL_V = 42, RAIL_H = 0.42;
 export const VARDA_U = 178;
 export const DAM_U = -101;
+export const PARK_U = -52.56; // Merkez Park'ın orta sütunu
+
+// Kapıkaya Kanyonu: doğu-batı uzanan kaya sırtını kuzey-güney kesen yarık (yerel x, z)
+export const KAPI = { u: 164, v: 21.5 };
+export const kapiC = (z) => 0.8 * Math.sin(z * 0.62 + 0.5);
+export const kapiRidge = (x, z) => 5.4 * smooth(8.8, 5.6, Math.abs(x)) * smooth(4.5, 3.3, z + 0.5 * noise3(x * 0.5, 3, 1)) * smooth(-7.4, -3.2, z) * (0.86 + 0.34 * noise3(x * 0.33, z * 0.33, 7) + 0.1 * noise3(x * 1.3, z * 1.3, 2));
 
 // --- Izgara: nehre paralel sıralar, dik sütunlar ---
 export const COLS = Array.from({ length: 19 }, (_, i) => -86 + i * 9.5556);
@@ -92,6 +98,11 @@ export function height(d, u, v) {
       h += ANAVARZA.h * smooth(1.15, 0.45, e) * (0.85 + 0.6 * noise3(d.x * 16, d.y * 16, d.z * 16));
     }
   }
+  // Kapıkaya sırtı ve yarığı
+  if (Math.abs(wrapU(u - KAPI.u)) < 16 && Math.abs(v - KAPI.v) < 13.5) {
+    const [x, z] = uvToLocal(KAPI.u, KAPI.v, u, v), foot = smooth(11.5, 8.8, Math.abs(x)) * smooth(10.5, 7.8, Math.abs(z));
+    h = lerp(h, 0.3, foot) + kapiRidge(x, z) * smooth(1.2, 2.2, Math.abs(x - kapiC(z)));
+  }
   // Demiryolu koridoru ve Varda kanyonu
   const rd = Math.abs(v - RAIL_V) * UPD;
   h = lerp(h, RAIL_H - 0.14, lerp(smooth(4.2, 1.1, rd), smooth(1.5, 0.75, rd), city));
@@ -135,6 +146,7 @@ export function waterLevel(d, u, v) {
 // --- Özel alanlar: sütun/sıra blokları (yan, sütun aralığı, sıra aralığı) ---
 export const SPECIAL = [
   { id: 'camii', side: -1, c: [5, 7], r: [0, 1], kind: 'park' },
+  { id: 'mpark', side: -1, c: [2, 4], r: [0, 1], kind: 'park' },
   { id: 'carsi', side: -1, c: [10, 12], r: [0, 1], kind: 'eski' },
   { id: 'lezzet', side: 1, c: [9, 10], r: [0, 1], kind: 'meydan' },
   { id: 'gar', side: 1, c: [12, 13], r: [3, 4], kind: 'gar' },

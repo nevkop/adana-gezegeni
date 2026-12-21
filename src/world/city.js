@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { R, DEG, UPD, rng, lerp, clamp, smooth, noise3, dirOf, frameAt, placed, uvOf, wrapU } from '../core/math.js';
-import { COLS, ROW, rowV, riverV, riverHalf, cellPoint, specialOf, SPECIAL, rowOpen, colOpen, heightUV, RAIL_V, VARDA_U, PADS, CASTLE, ANAVARZA, lakeDist, lagoonDist, riverDist, mountainMask, DAM_U, BRIDGES } from '../core/layout.js';
+import { COLS, ROW, rowV, riverV, riverHalf, cellPoint, specialOf, SPECIAL, rowOpen, colOpen, heightUV, RAIL_V, VARDA_U, PADS, CASTLE, ANAVARZA, lakeDist, lagoonDist, riverDist, mountainMask, DAM_U, BRIDGES, KAPI } from '../core/layout.js';
 import { inject, mat } from '../core/materials.js';
 import { Builder } from '../core/builder.js';
 import { imat } from './scatter.js';
@@ -121,7 +121,7 @@ export function cityTypes(sc) {
 }
 
 // simge yapıların görünmesi için çevrelerinde alçak binalar
-const LOW = [[-23.9, -23, 11, 2.0], [38, 31, 8, 1.7], [57, 21, 7, 2.6], [9.6, 25, 8, 3.2], [9.6, 8, 9, 2.4]];
+const LOW = [[-23.9, -23, 11, 2.0], [38, 31, 8, 1.7], [57, 21, 7, 2.6], [9.6, 25, 8, 3.2], [9.6, 8, 9, 2.4], [-54, -31, 12, 1.9], [-42, -31, 8, 1.9]];
 const PASTEL = ['#d9c9ac', '#e2d8c6', '#cdb893', '#d8b79a', '#c9c6bd', '#e6dccb', '#b9b4a7', '#d6a98a', '#cfc0a0', '#aebcbf', '#dccfb5', '#c4a27f', '#e4ddd2', '#c0b8a8'];
 const OLD = ['#d8c8a4', '#cbb58c', '#dcd2bd', '#c79f77', '#d9bf9b', '#bfa98a', '#b9c0b4'];
 const GLASS = ['#7fa6bd', '#8fb0b5', '#6f8fb0', '#9ab3b8', '#a89f8a', '#7c9aa8'];
@@ -130,7 +130,7 @@ export function buildCity(sc, mask, tick) {
   const r = rng(1923);
   const PAVED = 'rgb(0,255,0)', GREEN = 'rgb(0,0,255)', ROAD = 'rgb(165,0,0)', MARK = 'rgb(255,0,0)';
   const put = (type, u, v, heading, s, color, dy = 0, a) => sc.add(type, placed(u, v, heightUV(u, v) + dy, heading, ...(Array.isArray(s) ? s : [s])), color, a);
-  const tree = (type, u, v, s, pal = GREENS) => put(type, u, v, r() * 6.28, [s * r.range(0.9, 1.1), s * r.range(0.9, 1.15), s * r.range(0.9, 1.1)], r.pick(pal));
+  const tree = (type, u, v, s, pal = GREENS) => Math.hypot((u - 40.4) * 0.8, v - 31.8) < 2.9 || put(type, u, v, r() * 6.28, [s * r.range(0.9, 1.1), s * r.range(0.9, 1.15), s * r.range(0.9, 1.1)], r.pick(pal));
 
   // --- Yollar ---
   const rowLine = (side, j, n = 90, a = COLS[0], b = COLS[18]) => Array.from({ length: n + 1 }, (_, i) => { const u = lerp(a, b, i / n); return [u, rowV(u, side, j)]; });
@@ -236,7 +236,7 @@ export function buildCity(sc, mask, tick) {
     for (let u = -85; u < 85; u += 2.3) { if (Object.values(BRIDGES).some((b) => Math.abs(b - u) < 2)) continue; put('bank', u, riverV(u) + (side * (riverHalf(u) + 1.05)) / UPD, side > 0 ? 0 : Math.PI, 1, '#ffffff'); put('lamba', u + 1, riverV(u + 1) + (side * (riverHalf(u + 1) + 0.42)) / UPD, side > 0 ? Math.PI / 2 : -Math.PI / 2, 0.8, '#ffffff'); }
   }
   // Parklar: Atatürk Parkı ve diğeri
-  for (const sp of SPECIAL.filter((s) => s.kind === 'park' && s.id !== 'camii')) {
+  for (const sp of SPECIAL.filter((s) => s.kind === 'park' && s.id !== 'camii' && s.id !== 'mpark')) {
     const [u0, v0] = [lerp(COLS[sp.c[0]], COLS[sp.c[1] + 1], 0.5), rowV(lerp(COLS[sp.c[0]], COLS[sp.c[1] + 1], 0.5), sp.side, sp.r[0]) + sp.side * 3.2];
     mask.circle(u0, v0, 1.7, PAVED); for (let a = 0; a < 8; a++) mask.line([[u0, v0], [u0 + Math.cos(a * 0.785) * 8.4, v0 + Math.sin(a * 0.785) * 2.7]], 0.3, PAVED);
     for (let i = 0; i < 130; i++) { const u = lerp(COLS[sp.c[0]], COLS[sp.c[1] + 1], r.range(0.06, 0.94)), t = r.range(0.14, 0.86), v = lerp(rowV(u, sp.side, sp.r[0]), rowV(u, sp.side, sp.r[0] + 1), t); if (Math.hypot((u - u0) * 0.75, v - v0) < 2.4) continue; tree(r.pick(['agac', 'agac', 'cam', 'palmiye', 'servi']), u, v, r.range(0.8, 1.5)); }
@@ -264,7 +264,7 @@ export function buildCity(sc, mask, tick) {
   for (let i = 0; i < 620; i++) { const a = r() * 6.28, l = r.range(2.9, 8.6); rock(CASTLE.u + (Math.cos(a) * l) / UPD / 0.97, CASTLE.v + (Math.sin(a) * l) / UPD, r.range(0.14, 0.85) * (1.2 - l / 14)); }
   for (let i = 0; i < 520; i++) rock(ANAVARZA.u + r.range(-12, 12), ANAVARZA.v + r.range(-3, 11), r.range(0.1, 0.65));
   for (let i = 0; i < 320; i++) rock(VARDA_U + r.range(-14, 14), r.range(29, 60), r.range(0.15, 0.8));
-  const free = (u, v, m = 1) => { const d = dirOf(u, v); if (riverDist(u, v) < m || ((u < -80 || u > 160) && lakeDist(d) < 1.6 + m) || (u > 95 && lagoonDist(d) < m)) return false; if (Math.abs(v - RAIL_V) * UPD < 1.3 + m) return false; if (Math.abs(wrapU(u - VARDA_U)) * UPD * 0.74 < 11 && v > 26 && v < 64) return false; return !(Math.abs(u) < 90 && Math.abs(v) < 43.5); };
+  const free = (u, v, m = 1) => { const d = dirOf(u, v); if (riverDist(u, v) < m || ((u < -80 || u > 160) && lakeDist(d) < 1.6 + m) || (u > 95 && lagoonDist(d) < m)) return false; if (Math.abs(v - RAIL_V) * UPD < 1.3 + m) return false; if (Math.abs(wrapU(u - VARDA_U)) * UPD * 0.74 < 11 && v > 26 && v < 64) return false; if (Math.abs(wrapU(u - KAPI.u)) * UPD * 0.93 < 10 && Math.abs(v - KAPI.v) * UPD < 8.4) return false; return !(Math.abs(u) < 90 && Math.abs(v) < 43.5); };
   const randUV = () => { const y = r.range(-0.96, 1); return [r.range(-180, 180), Math.asin(y) / DEG]; };
   for (let i = 0; i < 9000; i++) {
     const [u, v] = randUV(); if (v < -72.5 || !free(u, v)) continue; const d = dirOf(u, v), m = mountainMask(d, u, v), h = heightUV(u, v), k = noise3(d.x * 7, d.y * 7, d.z * 7);

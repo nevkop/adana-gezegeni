@@ -36,7 +36,7 @@ export function buildUI(app) {
   const startWalk = (p, look, tilt) => { setPick(false); if (!W.enter(p, look, tilt)) { say('Buraya inilemiyor, başka bir yer dene', 3500); return; } show(null); setWalk(true); c.el.focus(); if (!touch) W.lock(); say(touch ? 'Soldaki çemberle yürü, ekranı sürükleyerek bak' : 'WASD ile yürü, fareyle bak, Shift ile koş, Esc ile çık', 9000); };
   wb.onclick = () => { if (W.on) W.exit(); else if (pick) { setPick(false); hint.classList.add('gone'); } else { show(null); setPick(true); } };
   W.onExit = () => { setWalk(false); say(base, 4000); }; W.onStep = (run) => app.sound.step(run);
-  $('#walkhere').onclick = () => { const p = open; c.fly = null; startWalk(dirOf(p.u + (p.wu ?? 0), p.v + (p.wv ?? 0)).multiplyScalar(R), p.deck ? null : dirOf(p.u, p.v), p.wp); };
+  $('#walkhere').onclick = () => { const p = open; c.fly = null; startWalk(dirOf(p.u + (p.wu ?? 0), p.v + (p.wv ?? 0)).multiplyScalar(R), p.deck ? null : dirOf(p.u + (p.lu ?? 0), p.v), p.wp); };
   const sm = (e) => { const r = stick.getBoundingClientRect(), x = (e.clientX - r.x) / r.width * 2 - 1, y = (e.clientY - r.y) / r.height * 2 - 1, l = Math.max(1, Math.hypot(x, y)); W.stick = [x / l, -y / l]; stick.firstElementChild.style.transform = `translate(${x / l * 34}px,${y / l * 34}px)`; };
   stick.onpointerdown = (e) => { stick.setPointerCapture(e.pointerId); sm(e); }; stick.onpointermove = (e) => { if (stick.hasPointerCapture(e.pointerId)) sm(e); }; stick.onpointerup = stick.onpointercancel = () => { W.stick = [0, 0]; stick.firstElementChild.style.transform = ''; };
   const night = $('#night'), snd = $('#sound');

@@ -172,8 +172,8 @@ void main(){ vec3 c = texture2D(tSrc, vUv).rgb; vec3 n = texture2D(tSrc, vUv + v
 };
 
 export class Pipeline {
-  constructor(renderer) {
-    this.r = renderer;
+  constructor(renderer, lite = false) {
+    this.r = renderer; this.lite = lite;
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
     this.quad.frustumCulled = false;
@@ -199,8 +199,8 @@ export class Pipeline {
     this.main = mk(w, h, { samples: this.samples, depthBuffer: true });
     this.main.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
     const a = w >> 1, b = h >> 1;
-    this.ao = mk(a, b, { type: THREE.UnsignedByteType }); this.cl = mk(a, b); this.out = mk(w, h);
-    this.mips = []; for (let i = 1; i <= 6; i++) this.mips.push(mk(w >> i, h >> i));
+    this.ao = mk(a, b, { type: THREE.UnsignedByteType }); this.cl = this.lite ? mk(a >> 1, b >> 1) : mk(a, b); this.out = mk(w, h);
+    this.mips = []; for (let i = 1; i <= (this.lite ? 4 : 6); i++) this.mips.push(mk(w >> i, h >> i));
     this.u.uRes.value.set(w, h); this.u.uHalf.value.set(a, b);
   }
   pass(mat, target) {

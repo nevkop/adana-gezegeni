@@ -19,7 +19,7 @@ export class Walk {
     el.addEventListener('pointerdown', (e) => { if (!this.on) return; if (e.pointerType === 'mouse' && document.pointerLockElement !== el) this.lock(); this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
     addEventListener('pointermove', (e) => {
       if (!this.on) return; if (document.pointerLockElement === el) { look(clamp(e.movementX, -120, 120), clamp(e.movementY, -120, 120), 0.0022); return; }
-      if (this.drag?.id === e.pointerId) { look(this.drag.x - e.clientX, this.drag.y - e.clientY, 0.0045); this.drag.x = e.clientX; this.drag.y = e.clientY; }
+      if (this.drag?.id === e.pointerId) { look(e.clientX - this.drag.x, e.clientY - this.drag.y, 0.0045); this.drag.x = e.clientX; this.drag.y = e.clientY; }
     });
     for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { if (this.drag?.id === e.pointerId) this.drag = null; });
     document.addEventListener('pointerlockchange', () => { if (this.on && this.locked && !document.pointerLockElement) this.exit(); this.locked = !!document.pointerLockElement; });
@@ -37,7 +37,7 @@ export class Walk {
         if (pts.some((q) => near(q, rad))) out.push([a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z]);
       }
     };
-    for (const s of this.statics) if (s.c.distanceTo(p) < s.r + rad + T) push(s.o.geometry, s.o.matrixWorld);
+    for (const s of this.statics) if (s.c.distanceTo(p) < s.r + rad + T) push((s.o.userData.hi ?? s.o.geometry), s.o.matrixWorld);
     for (const s of this.buildings) if (s.c.distanceTo(p) < s.r + rad + T) for (let i = 0; i < s.mesh.count; i++) { s.mesh.getMatrixAt(i, m4); tv.setFromMatrixPosition(m4); if (tv.distanceTo(p) < rad + 3) push(s.geo, m4); }
     this.big = out; this.bigAt.copy(p);
   }

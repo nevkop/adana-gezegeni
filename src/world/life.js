@@ -101,27 +101,29 @@ function smokeMaterial() {
       void main() { float d = length(vU - 0.5) * 2.0; float n = texture2D(uNoise, vU * 0.32 + vS * 7.0 + uTime * 0.01).a; float a = smoothstep(1.0, 0.15, d + (n - 0.5) * 1.3) * vA * 0.5; vec3 c = mix(vec3(0.72, 0.74, 0.78) * (0.7 + 0.5 * vU.y), vec3(0.16, 0.10, 0.06), uNight); gl_FragColor = vec4(c, a); }` });
 }
 
-export function buildLife(sc, food) {
+export function buildLife(sc, food, opt = {}) {
   const group = new THREE.Group(), r = rng(555), add = (mv) => { mv.meshes.forEach((m) => group.add(m)); return mv; };
   // --- Yollar ---
   const deck = (u, v) => { const x = Math.abs(v - riverV(u)) * UPD; return x < 6.8 ? 0.6 - 0.56 * smooth(3.6, 6.8, x) + 0.012 : -9; };
   const lanes = [];
   for (const [side, js] of [[1, [0, 2, 4, 5]], [-1, [0, 2, 3, 4, 5]]]) for (const j of js) { const p = new Path((t) => { const u = lerp(-85, 85, t), v = rowV(u, side, j); return [u, v, Math.max(heightUV(u, v), 0) + 0.012]; }, 340); const w = j === 0 ? 0.3 : j === 3 ? 0.36 : 0.2; lanes.push([p, w, j === 0 || j === 3 ? 3 : 1.6]); }
   for (const u of [BRIDGES.girne, BRIDGES.regulator]) { const p = new Path((t) => { const k = lerp(-5, 5, t), a = Math.abs(k), side = Math.sign(k) || 1; const v = a < 0.001 ? riverV(u) : a < 1 ? lerp(riverV(u), rowV(u, side, 0), a) : lerp(rowV(u, side, Math.floor(a)), rowV(u, side, Math.min(5, Math.floor(a) + 1)), a % 1); return [u, v, Math.max(heightUV(u, v) + 0.012, deck(u, v))]; }, 300); lanes.push([p, u === BRIDGES.girne ? 0.28 : 0.2, 2.6]); }
-  const fleet = [['oto', 330, 1], ['dolmus', 46, 0.92], ['otobus', 16, 0.8]].map(([type, n, sp]) => {
+  const fleet = [['oto', 330, 1], ['dolmus', 46, 0.92], ['otobus', 16, 0.8]].map(([type, n0, sp]) => { const n = Math.round(n0 * (opt.lite ? 0.4 : 1));
     const mv = add(new Movers(carGeo(type), n, (i) => type === 'oto' ? (i % 5 === 0 ? '#d9a514' : r.pick(['#e9e9e7', '#c6c9cb', '#8d9296', '#2a2d31', '#7a1518', '#1c3c66', '#f2f2f0', '#54585c'])) : type === 'dolmus' ? r.pick(['#f3f3f0', '#e9eef2']) : r.pick(['#f2f4f5', '#e8ecee'])));
     return { mv, cars: Array.from({ length: n }, () => { const l = lanes[Math.min(lanes.length - 1, Math.floor(r() * lanes.length))]; return { l, t: r(), dir: r.chance(0.5) ? 1 : -1, s: r.range(0.75, 1.15) * sp }; }) };
   });
   // --- Yayalar ---
   const walks = []; for (const side of [1, -1]) walks.push(new Path((t) => { const u = lerp(-84, 84, t), v = riverV(u) + (side * (riverHalf(u) + 0.75)) / UPD; return [u, v, heightUV(u, v) + 0.005]; }, 400));
   walks.push(new Path((t) => { const x = lerp(-6.1, 6.1, t), u = BRIDGES.tas, v = riverV(u) + x / UPD; return [u, v, Math.max(tasTop(x) + 0.025, heightUV(u, v))]; }, 60));
-  const far = personGeo(), pg = personNear().map((p, i) => ({ ...p, lo: far[i].geo })), CL = ['#6f2f2a', '#33475c', '#cfc9bb', '#33443c', '#8a7a55', '#4a3f52', '#55665e', '#1f2430', '#7d6a5c', '#7f8c98', '#e2dfd6', '#2b2b2d'];
-  const ped = add(new Movers(pg, 260, () => r.pick(CL))), peds = Array.from({ length: 260 }, (_, i) => ({ p: walks[i < 40 ? 2 : i % 2], t: r(), dir: r.chance(0.5) ? 1 : -1, s: r.range(0.09, 0.15), o: r.range(-0.26, 0.26), sc: r.range(0.9, 1.08) }));
+  const NP = opt.lite ? 90 : 260, far = personGeo(), pg = personNear().map((p, i) => ({ ...p, lo: far[i].geo })), CL = ['#6f2f2a', '#33475c', '#cfc9bb', '#33443c', '#8a7a55', '#4a3f52', '#55665e', '#1f2430', '#7d6a5c', '#7f8c98', '#e2dfd6', '#2b2b2d'];
+  const ped = add(new Movers(pg, NP, () => r.pick(CL))), peds = Array.from({ length: NP }, (_, i) => ({ p: walks[i < NP * 0.15 ? 2 : i % 2], t: r(), dir: r.chance(0.5) ? 1 : -1, s: r.range(0.09, 0.15), o: r.range(-0.26, 0.26), sc: r.range(0.9, 1.08) }));
   sc.type('insan', pg, null, { maxDist: 30 });
   const crowd = (id, n, f) => { const p = padOf(id); for (let i = 0; i < n; i++) { const [x, z] = f(); const [u, v] = localToUV(p.u, p.v, x, z); sc.add('insan', placed(u, v, heightUV(u, v), r() * 6.28, r.range(0.9, 1.08)), r.pick(CL)); } };
   crowd('lezzet', 170, () => { const a = r() * 6.28, k = r(); return k < 0.6 ? [r.range(-6.8, 6.8), r.pick([-1, 1]) * r.range(2.85, 3.4)] : [Math.cos(a) * r.range(3.4, 4.0), Math.sin(a) * r.range(2.1, 2.6)]; });
   crowd('camii', 90, () => r.chance(0.5) ? [r.range(-9, 9), r.pick([-1, 1]) * r.range(4.15, 4.4)] : [r.pick([-1, 1]) * r.range(7.5, 9.2), r.range(-4, 4)]);
   const cp = padOf('ulucami'); for (let i = 0; i < 190; i++) { const [x, z] = r.pick([[r.range(4.9, 11), -2 + r.range(-0.55, 0.55)], [r.range(4.9, 11), 1.9 + r.range(-0.6, 0.6)], [r.range(-11, -5.6), r.range(1.3, 2.3)], [r.range(-11, -5.6), r.range(-2.4, -1.4)], [r.range(-10.6, -8), r.range(-1, 1)], [r.range(-3, 3), r.range(3, 4)]]); const [u, v] = localToUV(23.9, cp.v, x, z); sc.add('insan', placed(u, v, heightUV(u, v), r() * 6.28, r.range(0.9, 1.08)), r.pick(CL)); }
+
+  opt.people?.((u, v, a, s, c, h) => sc.add('insan', placed(u, v, h ?? heightUV(u, v), a, s), c));
 
   // --- Tren ---
   const train = []; for (let i = 0; i < 8; i++) {
@@ -134,8 +136,15 @@ export function buildLife(sc, food) {
   // --- Tekneler ---
   const boats = Array.from({ length: 7 }, (_, i) => { const b = new Builder(), c = r.pick(['#b23a2a', '#e8e2d2', '#2d6b7a', '#d8a53a']); const s = new THREE.Shape(); s.moveTo(-0.34, -0.09); s.lineTo(0.12, -0.1); s.quadraticCurveTo(0.34, -0.06, 0.44, 0); s.quadraticCurveTo(0.34, 0.06, 0.12, 0.1); s.lineTo(-0.34, 0.09); s.closePath(); b.add('paint', c, new THREE.ExtrudeGeometry(s, { depth: 0.09, bevelEnabled: false }).rotateX(-Math.PI / 2), 0, -0.02, 0); b.box('wood', '#8a5f37', 0.5, 0.01, 0.15, -0.04, 0.066, 0); if (i % 2) { b.box('fabric', '#c6402f', 0.36, 0.01, 0.2, -0.1, 0.24, 0); for (const x of [-0.26, 0.06]) for (const k of [-1, 1]) b.box('wood', '#5c3d22', 0.01, 0.18, 0.01, x, 0.07, k * 0.08); } b.ball('glow', '#ffd9a0', 0.014, 0.38, 0.1, 0, 1, 1, 1, 6); const g = b.build(); g.matrixAutoUpdate = false; group.add(g); return { g, u: r.range(-80, 80), dir: r.chance(0.5) ? 1 : -1, o: r.range(-0.5, 0.5), s: r.range(0.16, 0.34) }; });
 
+  for (let i = 0; i < 3; i++) { // Merkez Park gondolları
+    const b = new Builder(), h = new THREE.Shape(); h.moveTo(-0.62, 0.2); h.quadraticCurveTo(-0.5, 0.0, -0.3, -0.02); h.lineTo(0.3, -0.02); h.quadraticCurveTo(0.55, 0.0, 0.66, 0.24); h.quadraticCurveTo(0.5, 0.09, 0.3, 0.075); h.lineTo(-0.3, 0.075); h.quadraticCurveTo(-0.5, 0.08, -0.62, 0.2);
+    b.extrude('paint', '#15161a', h, 0.15); b.box('fabric', '#8e2a2a', 0.34, 0.03, 0.11, -0.02, 0.07, 0); b.box('gold', '#c9a24a', 0.012, 0.13, 0.03, 0.645, 0.17, 0); for (const x of [-0.12, 0.1]) { b.ball('plain', i % 2 ? '#a34a3a' : '#33475c', 0.028, x, 0.14, 0, 1, 1.3, 1, 8); b.ball('plain', '#b98260', 0.016, x, 0.19, 0, 1, 1.15, 1, 8); }
+    b.box('plain', '#23262e', 0.02, 0.09, 0.03, -0.4, 0.08, 0); b.box('plain', '#ded9ce', 0.03, 0.075, 0.045, -0.4, 0.165, 0); b.ball('plain', '#b98260', 0.016, -0.4, 0.262, 0, 1, 1.15, 1, 8); b.cyl('fabric', '#c9b27a', 0.028, 0.03, 0.008, -0.4, 0.275, 0, 12); b.beam('wood', '#5c3d22', [-0.36, 0.24, 0.03], [-0.52, -0.04, 0.16], 0.008);
+    const g = b.build(); g.matrixAutoUpdate = false; group.add(g); boats.push({ g, u: -62 + i * 9, dir: i % 2 ? -1 : 1, o: -0.45 + i * 0.4, s: 0.15, lo: -67, hi: -40 });
+  }
   // --- Güvercinler ---
   const flocks = [{ id: 'camii', x: -3.2, n: 90, rad: 4.6, h: 3.4 }, { id: 'camii', x: 3.5, n: 60, rad: 5.2, h: 8.0 }, { id: 'saat', x: 0, n: 40, rad: 2.6, h: 4.2 }, { id: 'lezzet', x: 0, n: 34, rad: 5.5, h: 4.2 }];
+  if (opt.lite) for (const f of flocks) f.n = Math.round(f.n * 0.4);
   const NB = flocks.reduce((a, f) => a + f.n, 0), birds = new THREE.InstancedMesh(pigeonGeo(), pigeonMaterial(), NB), bi = new Float32Array(NB * 4), bd = []; let k = 0;
   const col = new THREE.Color();
   for (const f of flocks) { const p = padOf(f.id); f.m = frameAt(...localToUV(p.u, p.v, f.x, 0), p.y); f.scare = 0; for (let i = 0; i < f.n; i++, k++) { bi.set([r(), r(), 1, 0], k * 4); bd.push({ f, a: r() * 1.6 + (i % 3) * 2.1, rr: r.range(0.72, 1.2), h: r.range(-0.7, 0.9), s: r.range(0.95, 1.1), p: r() * 100 }); birds.setColorAt(k, col.set(r.chance(0.16) ? '#ffffff' : r.pick(['#a9b0ba', '#8c939d', '#b9bec6', '#77706c']))); } }
@@ -158,7 +167,7 @@ export function buildLife(sc, food) {
     for (const f of fleet) { f.mv.show(near); f.cars.forEach((c, i) => { c.t += (c.dir * c.s * c.l[2] * 0.42 * dt) / c.l[0].len; if (c.t > 1) c.t -= 1; if (c.t < 0) c.t += 1; if (near) f.mv.set(i, c.l[0].matrix(c.t, c.l[1] * 1, c.dir, clamp(Math.min(c.t, 1 - c.t) * 60, 0.001, 1), _m)); }); if (near) f.mv.flush(); }
     const pn = d < 34; ped.show(pn); peds.forEach((p, i) => { p.t += (p.dir * p.s * dt) / p.p.len; if (p.t > 1) p.t -= 1; if (p.t < 0) p.t += 1; if (pn) ped.set(i, p.p.matrix(p.t, p.o, p.dir, p.sc, _m, Math.abs(Math.sin(t * 7 + i)) * 0.006)); }); if (pn) { ped.flush(); ped.meshes.forEach((m, i) => { m.geometry = d < 14 ? pg[i].geo : pg[i].lo; }); }
     state.trainU += dt * 1.55; train.forEach((g, i) => { frameAt(state.trainU - (i * 1.56) / (UPD * Math.cos(RAIL_V * DEG)), RAIL_V, RAIL_H + 0.085, 0, g.matrix); g.matrixWorldNeedsUpdate = true; }); state.trainPos.setFromMatrixPosition(train[2].matrix);
-    for (const b of boats) { b.u += (b.dir * b.s * dt) / UPD; if (Math.abs(b.u) > 84) b.dir *= -1; const v = riverV(b.u) + (b.o * riverHalf(b.u)) / UPD, sl = Math.atan2(riverV(b.u + 0.5) - riverV(b.u - 0.5), 1); frameAt(b.u, v, RIVER_LEVEL + 0.01 + Math.sin(t * 1.7 + b.o * 9) * 0.012, sl + (b.dir < 0 ? Math.PI : 0), b.g.matrix); b.g.matrixWorldNeedsUpdate = true; b.g.visible = d < 90; }
+    for (const b of boats) { b.u += (b.dir * b.s * dt) / UPD; if (b.u > (b.hi ?? 84)) b.dir = -1; else if (b.u < (b.lo ?? -84)) b.dir = 1; const v = riverV(b.u) + (b.o * riverHalf(b.u)) / UPD, sl = Math.atan2(riverV(b.u + 0.5) - riverV(b.u - 0.5), 1); frameAt(b.u, v, RIVER_LEVEL + 0.01 + Math.sin(t * 1.7 + b.o * 9) * 0.012, sl + (b.dir < 0 ? Math.PI : 0), b.g.matrix); b.g.matrixWorldNeedsUpdate = true; b.g.visible = d < 90; }
     birds.visible = d < 150;
     if (birds.visible) { for (const f of flocks) f.scare *= Math.exp(-dt * 0.35); bd.forEach((b, i) => {
       const f = b.f, at = (tt, o) => { const a = b.a + tt * (0.42 + 0.06 * Math.sin(b.p)), n = Math.sin(tt * 0.31 + b.p), e = 1 + f.scare * 0.5; return o.set(Math.cos(a) * f.rad * b.rr * e * (1 + 0.22 * Math.sin(tt * 0.23 + f.h)), f.h + b.h + 0.6 * n + 0.7 * Math.sin(tt * 0.4 + f.rad) + f.scare * 2.4, Math.sin(a) * f.rad * b.rr * e * 0.82 + 0.4 * n); };

@@ -70,12 +70,18 @@ export function patchEnvironment() {
 export const VERT_PARS = /* glsl */ `
 varying vec3 vP; varying vec3 vN; varying vec3 vDims; varying float vSeed; varying vec2 vUvU;
 `;
-export const FRAG_PARS = /* glsl */ `
+/** Telefon: kabartma tek düzlemden okunur (üçte bir doku okuması) */
+export const setLite = () => { FRAG_PARS = '#define AD_LITE\n' + FRAG_PARS; };
+export let FRAG_PARS = /* glsl */ `
 varying vec3 vP; varying vec3 vN; varying vec3 vDims; varying float vSeed; varying vec2 vUvU;
 uniform sampler2D uNoise; uniform float uTime, uNight; uniform vec3 uSunW;
 float sH = 0.0; float sR = 0.8; float sM = 0.0; vec3 sE = vec3(0.0); float sBump = 1.0; vec3 sG = vec3(0.0);
 uniform sampler2D uGrad;
+#ifdef AD_LITE
+vec3 gradT(float s) { vec3 a = abs(vN); if (a.y >= a.x && a.y >= a.z) { vec2 b = texture2D(uGrad, vP.xz * s).rg - 0.5; return vec3(b.x, 0.0, b.y); } if (a.x > a.z) { vec2 b = texture2D(uGrad, vP.zy * s).rg - 0.5; return vec3(0.0, b.y, b.x); } vec2 b = texture2D(uGrad, vP.xy * s).rg - 0.5; return vec3(b, 0.0); }
+#else
 vec3 gradT(float s) { vec3 w = pow(abs(normalize(vN)), vec3(4.0)); w /= w.x + w.y + w.z; vec2 a = texture2D(uGrad, vP.zy * s).rg - 0.5, b = texture2D(uGrad, vP.xz * s).rg - 0.5, e = texture2D(uGrad, vP.xy * s).rg - 0.5; return vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(e.x, e.y, 0.0) * w.z; }
+#endif
 float h11(float p) { p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
 float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec3 h23(vec2 p) { return vec3(h21(p), h21(p + 17.3), h21(p + 41.7)); }
@@ -173,6 +179,10 @@ const KINDS = {
   shop: /* glsl */ `vec2 q = faceUV(); vec2 g = floor(q * vec2(24.0, 18.0)); vec3 h = h23(g + floor(vP.xz * 1.3)); c = mix(vec3(0.03, 0.025, 0.02), h * vec3(0.32, 0.24, 0.17), step(0.35, h.x) * 0.8); c *= 0.5 + smoothstep(0.5, 0.0, fract(q.y)) ; sR = 0.8; sE = vec3(1.0, 0.66, 0.36) * (0.05 + 0.5 * uNight) * (0.3 + 0.7 * h.y);`,
   foam: /* glsl */ `vec4 n1 = texture2D(uNoise, vP.xz * 0.9 + vec2(0.0, -uTime * 0.12) + vec2(0.0, vP.y * 0.7 + uTime * 0.25)), n2 = texture2D(uNoise, vP.xz * 2.6 + vec2(uTime * 0.05, vP.y * 1.4 + uTime * 0.4)); float f = smoothstep(0.38, 0.62, n1.r * 0.6 + n2.r * 0.45); f *= mix(1.0, smoothstep(0.0, 0.75, vUvU.y) * smoothstep(0.0, 0.18, vUvU.x) * smoothstep(1.0, 0.82, vUvU.x), step(0.7, abs(vN.y))); c = mix(vec3(0.035, 0.13, 0.13), c, f); sG = gradT(1.2) * 0.4; sR = 0.4;`,
   plain: /* glsl */ `sR = 0.7;`,
+  pool: /* glsl */ `vec4 n1 = texture2D(uNoise, vP.xz * 0.5 + vec2(uTime * 0.012, uTime * 0.02)), n2 = texture2D(uNoise, vP.xz * 1.7 - vec2(uTime * 0.03, 0.0)); c *= 0.62 + 0.4 * n1.r + 0.35 * n2.r; sG = gradT(1.3) * 0.12; sR = 0.12;`,
+  jet: /* glsl */ `float q = vUvU.x * 24.0 - uTime * 9.0; if (fract(q) > 0.62 || h11(floor(q) + floor(vP.x * 8.0) * 7.0) < 0.3) discard; sR = 0.2; sE = c * 0.25 * (1.0 - 0.7 * uNight);`,
+  // Yerküre heykeli: mavi deniz, soluk kıtalar, enlem-boylam çizgileri
+  globe: /* glsl */ `vec4 n1 = texture2D(uNoise, vUvU * vec2(1.0, 0.5) + 0.21); float ld = smoothstep(0.5, 0.53, n1.r); c = mix(c, vec3(0.62, 0.6, 0.5), ld); c *= 1.0 - 0.35 * max(aaLine(vUvU.x * 18.0, 0.05), aaLine(vUvU.y * 9.0, 0.05)); sR = 0.45; sE = c * uNight * 0.3;`,
   glass: /* glsl */ `
     vec2 g = faceUV(); float m = max(aaLine(g.x * 7.0, 0.1), aaLine(g.y * 6.0, 0.1));
     float on = step(0.35, h21(floor(g * vec2(1.3, 0.8)) + 3.0));
